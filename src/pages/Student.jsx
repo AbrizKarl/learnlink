@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Bar } from "../ui";
+import { API_URL, getCsrfToken } from "../api";
 
-const API_URL = "http://localhost:8080";
 const QUIZ_TITLES_BY_ID = { 1: "Cause and Effect Quiz" };
 
 async function getApiData(path, name) {
@@ -97,43 +97,8 @@ function LessonProgressSummary({ dashboard, loading, error, compact = false }) {
   </>);
 }
 
-async function getCsrfToken() {
-  let csrfResponse;
-  try {
-    csrfResponse = await fetch(`${API_URL}/csrf`, {
-      credentials: "include"
-    });
-  } catch {
-    throw new Error("Could not retrieve a CSRF token from the backend. Check that the server is running.");
-  }
-
-  if (!csrfResponse.ok) {
-    throw new Error(`Could not retrieve a CSRF token (${csrfResponse.status}).`);
-  }
-
-  const csrfCookie = document.cookie
-    .split(";")
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith("XSRF-TOKEN="));
-  if (!csrfCookie) {
-    throw new Error("The XSRF-TOKEN cookie is missing. Please refresh and try again.");
-  }
-
-  let csrfToken;
-  try {
-    csrfToken = decodeURIComponent(csrfCookie.slice("XSRF-TOKEN=".length));
-  } catch {
-    throw new Error("The XSRF-TOKEN cookie could not be decoded. Please try again.");
-  }
-  if (!csrfToken.trim()) {
-    throw new Error("The XSRF-TOKEN cookie is empty. Please refresh and try again.");
-  }
-
-  return csrfToken;
-}
-
 async function postApiData(path, body) {
-  const csrfToken = await getCsrfToken();
+  const { token, headerName } = await getCsrfToken();
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -141,7 +106,7 @@ async function postApiData(path, body) {
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        "X-XSRF-TOKEN": csrfToken
+        [headerName]: token
       },
       body: JSON.stringify(body)
     });
@@ -157,13 +122,13 @@ async function postApiData(path, body) {
 }
 
 async function putApiData(path, topicId) {
-  const csrfToken = await getCsrfToken();
+  const { token, headerName } = await getCsrfToken();
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: "PUT",
       credentials: "include",
-      headers: { "X-XSRF-TOKEN": csrfToken }
+      headers: { [headerName]: token }
     });
   } catch {
     throw new Error("Could not reach the backend while syncing lesson progress. Check that the server is running.");

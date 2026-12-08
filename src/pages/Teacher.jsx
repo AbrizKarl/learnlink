@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { STUDENTS } from "../data";
 import { Bar, Stat } from "../ui";
 import { StudentIcon } from "./Student";
-
-const API_URL = "http://localhost:8080";
+import { API_URL, getCsrfToken } from "../api";
 
 async function getApiData(path) {
   let response;
@@ -20,41 +19,6 @@ async function getApiData(path) {
     throw new Error(data?.detail || data?.message || `Request failed (${response.status}).`);
   }
   return data;
-}
-
-async function getCsrfToken() {
-  let response;
-  try {
-    response = await fetch(`${API_URL}/csrf`, {
-      credentials: "include"
-    });
-  } catch {
-    throw new Error("Could not retrieve a CSRF token from the LearnLink server. Check that the backend is running.");
-  }
-
-  if (!response.ok) {
-    throw new Error(`Could not retrieve a CSRF token (${response.status}).`);
-  }
-
-  const csrfCookie = document.cookie
-    .split(";")
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith("XSRF-TOKEN="));
-  if (!csrfCookie) {
-    throw new Error("The XSRF-TOKEN cookie is missing. Please refresh and try again.");
-  }
-
-  let csrfToken;
-  try {
-    csrfToken = decodeURIComponent(csrfCookie.slice("XSRF-TOKEN=".length));
-  } catch {
-    throw new Error("The XSRF-TOKEN cookie could not be decoded. Please try again.");
-  }
-  if (!csrfToken.trim()) {
-    throw new Error("The XSRF-TOKEN cookie is empty. Please refresh and try again.");
-  }
-
-  return csrfToken;
 }
 
 async function getTopics() {
@@ -510,7 +474,7 @@ export function EditLesson() {
       const url = updatingTopic
         ? `${API_URL}/topic/api/putTopic?id=${encodeURIComponent(selectedTopicId)}`
         : `${API_URL}/topic/api/postNewTopic`;
-      const csrfToken = await getCsrfToken();
+      const { token, headerName } = await getCsrfToken();
       let response;
       try {
         response = await fetch(url, {
@@ -518,7 +482,7 @@ export function EditLesson() {
           credentials: "include",
           headers: {
             "Content-Type": "application/json",
-            "X-XSRF-TOKEN": csrfToken
+            [headerName]: token
           },
           body: JSON.stringify({
             subjectId: selectedSubject.subjectId,

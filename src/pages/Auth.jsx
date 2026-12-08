@@ -1,47 +1,17 @@
 import { useRef, useState } from "react";
-
-const API_URL = "http://localhost:8080/auth/api";
+import { API_URL, getCsrfToken } from "../api";
 
 async function postAuth(path, data) {
-  let csrfResponse;
-  try {
-    csrfResponse = await fetch("http://localhost:8080/csrf", {
-      credentials: "include"
-    });
-  } catch {
-    throw new Error("Could not retrieve a CSRF token from the LearnLink server. Check your connection and try again.");
-  }
-
-  if (!csrfResponse.ok) {
-    throw new Error(`Could not retrieve a CSRF token from the LearnLink server (${csrfResponse.status}). Please try again.`);
-  }
-
-  const csrfCookie = document.cookie
-    .split(";")
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith("XSRF-TOKEN="));
-  if (!csrfCookie) {
-    throw new Error("The XSRF-TOKEN cookie is missing. Please refresh and try again.");
-  }
-
-  let csrfToken;
-  try {
-    csrfToken = decodeURIComponent(csrfCookie.slice("XSRF-TOKEN=".length));
-  } catch {
-    throw new Error("The XSRF-TOKEN cookie could not be decoded. Please try again.");
-  }
-  if (!csrfToken.trim()) {
-    throw new Error("The XSRF-TOKEN cookie is empty. Please refresh and try again.");
-  }
+  const { token, headerName } = await getCsrfToken();
 
   let response;
   try {
-    response = await fetch(`${API_URL}/${path}`, {
+    response = await fetch(`${API_URL}/auth/api/${path}`, {
       method: "POST",
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        "X-XSRF-TOKEN": csrfToken
+        [headerName]: token
       },
       body: JSON.stringify(data)
     });

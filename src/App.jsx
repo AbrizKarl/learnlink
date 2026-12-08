@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { NAV } from "./data";
+import { API_URL, getCsrfToken } from "./api";
 import { Login, Register, Reset } from "./pages/Auth";
 import { Home, Lessons, Lesson, Quiz, Progress, Profile, StudentIcon } from "./pages/Student";
 import { Panel, StudentDetail, Perf, EditLesson } from "./pages/Teacher";
@@ -133,7 +134,7 @@ export default function App() {
     let active = true;
     const restoreSession = async () => {
       try {
-        const response = await fetch("http://localhost:8080/auth/api/me", {
+        const response = await fetch(`${API_URL}/auth/api/me`, {
           credentials: "include"
         });
         if (!response.ok) throw new Error("No active session.");
@@ -183,35 +184,11 @@ export default function App() {
     if (logoutInProgress.current) return;
     logoutInProgress.current = true;
     try {
-      const csrfResponse = await fetch("http://localhost:8080/csrf", {
-        credentials: "include"
-      });
-      if (!csrfResponse.ok) {
-        throw new Error(`CSRF token request failed (${csrfResponse.status}).`);
-      }
-
-      const csrfCookie = document.cookie
-        .split(";")
-        .map(cookie => cookie.trim())
-        .find(cookie => cookie.startsWith("XSRF-TOKEN="));
-      if (!csrfCookie) {
-        throw new Error("The XSRF-TOKEN cookie is missing. Please refresh and try again.");
-      }
-
-      let csrfToken;
-      try {
-        csrfToken = decodeURIComponent(csrfCookie.slice("XSRF-TOKEN=".length));
-      } catch {
-        throw new Error("The XSRF-TOKEN cookie could not be decoded. Please try again.");
-      }
-      if (!csrfToken.trim()) {
-        throw new Error("The XSRF-TOKEN cookie is empty. Please refresh and try again.");
-      }
-
-      const response = await fetch("http://localhost:8080/auth/api/logout", {
+      const { token, headerName } = await getCsrfToken();
+      const response = await fetch(`${API_URL}/auth/api/logout`, {
         method: "POST",
         credentials: "include",
-        headers: { "X-XSRF-TOKEN": csrfToken }
+        headers: { [headerName]: token }
       });
       if (!response.ok) {
         throw new Error(`Logout request failed (${response.status}).`);
