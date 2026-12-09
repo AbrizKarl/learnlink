@@ -1,8 +1,10 @@
+
 import { useEffect, useRef, useState } from "react";
 import { STUDENTS } from "../data";
 import { Bar, Stat } from "../ui";
 import { StudentIcon } from "./Student";
-import { API_URL, getCsrfToken } from "../api";
+import { API_URL } from "../config/api";
+import { getCsrfToken } from "../api";
 
 async function getApiData(path) {
   let response;

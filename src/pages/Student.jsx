@@ -1,6 +1,8 @@
+
 import { useState, useEffect } from "react";
 import { Bar } from "../ui";
-import { API_URL, getCsrfToken } from "../api";
+import { API_URL } from "../config/api";
+import { getCsrfToken } from "../api";
 
 const QUIZ_TITLES_BY_ID = { 1: "Cause and Effect Quiz" };
 
